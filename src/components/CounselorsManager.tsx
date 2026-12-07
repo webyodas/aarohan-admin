@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Check,
   Copy,
@@ -66,8 +66,11 @@ export function CounselorsManager({
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
+  const lastTriggerRef = useRef(openModalTrigger);
+
   useEffect(() => {
-    if (openModalTrigger > 0) {
+    if (openModalTrigger > lastTriggerRef.current) {
+      lastTriggerRef.current = openModalTrigger;
       openAddModal();
     }
   }, [openModalTrigger]);
