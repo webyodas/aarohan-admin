@@ -500,24 +500,44 @@ export function CounselorsManager({
                 </div>
 
                 <div>
-                  <label htmlFor="c-status" className="block text-xs font-semibold text-[#062357]">
+                  <span className="block text-xs font-semibold text-[#062357]">
                     Availability Status
-                  </label>
-                  <select
-                    id="c-status"
-                    value={form.availability_status}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        availability_status: e.target.value as AvailabilityStatus,
-                      })
-                    }
-                    className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357]"
-                  >
-                    <option value="Available">Available</option>
-                    <option value="Busy">Busy</option>
-                    <option value="On Leave">On Leave</option>
-                  </select>
+                  </span>
+                  <div className="mt-1.5 flex items-center justify-between rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2">
+                    <span
+                      className={`text-sm font-semibold ${
+                        form.availability_status === 'Available' ? 'text-emerald-700' : 'text-[#526A92]'
+                      }`}
+                    >
+                      {form.availability_status === 'Available' ? 'Available' : 'Not Available'}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.availability_status === 'Available'}
+                      aria-label="Toggle counsellor availability status"
+                      onClick={() =>
+                        setForm({
+                          ...form,
+                          availability_status:
+                            form.availability_status === 'Available' ? 'On Leave' : 'Available',
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 ${
+                        form.availability_status === 'Available'
+                          ? 'border-emerald-600 bg-emerald-600'
+                          : 'border-slate-300 bg-slate-200'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                          form.availability_status === 'Available'
+                            ? 'translate-x-5.5'
+                            : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
 
