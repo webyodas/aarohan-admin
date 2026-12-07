@@ -275,7 +275,7 @@ export function App() {
 
                 {leads.length === 0 ? (
                   <p className="mt-4 text-sm text-[#526A92]">
-                    No bookings received yet. New inquiries submitted on aarohan.pages.dev will appear here automatically.
+                    No bookings received yet. New inquiries submitted on aarohanme.pages.dev will appear here automatically.
                   </p>
                 ) : (
                   <div className="mt-4 space-y-2.5">

@@ -209,7 +209,7 @@ export function CounselorsManager({
         <div>
           <h2 className="font-display text-xl font-bold text-[#062357]">Counsellors Directory</h2>
           <p className="mt-1 text-sm text-[#2B436E]">
-            Active counsellors listed here appear automatically inside the public appointment selector on aarohan.pages.dev.
+            Active counsellors listed here appear automatically inside the public appointment selector on aarohanme.pages.dev.
           </p>
         </div>
 

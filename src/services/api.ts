@@ -19,7 +19,7 @@ export function getPublicSiteUrl(counselorSlug?: string): string {
   const isLocal =
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-  const base = isLocal ? 'http://localhost:5173' : 'https://aarohan-uct.pages.dev';
+  const base = isLocal ? 'http://localhost:5173' : 'https://aarohanme.pages.dev';
   return counselorSlug ? `${base}/?counselor=${encodeURIComponent(counselorSlug)}#book` : base;
 }
 
