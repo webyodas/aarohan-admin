@@ -1,0 +1,13 @@
+{
+  "name": "aarohan-admin",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2024-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aarohan-db",
+      "database_id": "8a906258-a309-4f1b-973f-3db8de04aa17"
+    }
+  ]
+}

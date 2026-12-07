@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --admin-bg: #f6faff;
+  --admin-surface: #ffffff;
+  --admin-subtle: #edf4ff;
+  --admin-border: rgba(6, 35, 87, 0.12);
+  --admin-ink: #062357;
+  --admin-secondary: #2b436e;
+  --admin-muted: #526a92;
+  --admin-blue: #1669d9;
+  --admin-amber: #ff941a;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body {
+  margin: 0;
+  overflow-x: clip;
+  background-color: var(--admin-bg);
+  color: var(--admin-ink);
+  font-family: 'Onest', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2.5px solid var(--admin-blue);
+  outline-offset: 2px;
+}
+
+.admin-btn {
+  transition: transform 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

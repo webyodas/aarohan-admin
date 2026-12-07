@@ -1,0 +1,353 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  CalendarClock,
+  LayoutDashboard,
+  LogOut,
+  RefreshCw,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import { AdminLogin } from './components/AdminLogin';
+import { CounselorsManager } from './components/CounselorsManager';
+import { KpiCards } from './components/KpiCards';
+import { LeadsManager } from './components/LeadsManager';
+import { adminApi, getPublicSiteUrl } from './services/api';
+import type { Counselor, Lead } from './types';
+
+type TabKey = 'leads' | 'counselors' | 'overview';
+
+const AUTH_SESSION_KEY = 'aarohan_admin_authed_v1';
+
+export function App() {
+  const [authed, setAuthed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(AUTH_SESSION_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param === 'counselors') return 'counselors';
+    if (param === 'overview') return 'overview';
+    return 'leads';
+  });
+
+  const [counselors, setCounselors] = useState<Counselor[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [openAddModalCounter, setOpenAddModalCounter] = useState(0);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [cList, lList] = await Promise.all([
+        adminApi.getCounselors(),
+        adminApi.getLeads(),
+      ]);
+      setCounselors(cList);
+      setLeads(lList);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authed) {
+      void loadAll();
+    }
+  }, [authed, loadAll]);
+
+  const handleLogin = () => {
+    localStorage.setItem(AUTH_SESSION_KEY, 'true');
+    setAuthed(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem(AUTH_SESSION_KEY);
+    setAuthed(false);
+  };
+
+  const triggerQuickAddCounselor = () => {
+    setActiveTab('counselors');
+    setOpenAddModalCounter((n) => n + 1);
+  };
+
+  if (!authed) {
+    return <AdminLogin onSuccess={handleLogin} />;
+  }
+
+  const navItems: { id: TabKey; label: string; icon: typeof LayoutDashboard }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'leads', label: 'Appointments & Leads', icon: CalendarClock },
+    { id: 'counselors', label: 'Counsellors', icon: Users },
+  ];
+
+  return (
+    <div className="flex min-h-[100dvh] flex-col bg-[#F6FAFF] text-[#062357] lg:flex-row">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[#062357]/10 bg-white p-5 lg:flex">
+        <div>
+          <div className="flex items-center gap-3 px-1">
+            <img
+              src="/assets/aarohan-emblem.png"
+              alt="Aarohan emblem"
+              width={36}
+              height={29}
+              className="h-8 w-auto object-contain"
+            />
+            <span className="h-6 w-px bg-[#062357]/15" aria-hidden="true" />
+            <div>
+              <img
+                src="/assets/aarohan-wordmark-dark.png"
+                alt="Aarohan"
+                width={116}
+                height={17}
+                className="h-3.5 w-auto object-contain object-left"
+              />
+              <p className="mt-0.5 text-[11px] font-medium text-[#526A92]">Admin Desk</p>
+            </div>
+          </div>
+
+          <nav className="mt-8 space-y-1.5" aria-label="Admin sections">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`admin-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold ${
+                    active
+                      ? 'bg-[#EAF3FF] text-[#062357] ring-1 ring-[#1669D9]/25'
+                      : 'text-[#526A92] hover:bg-[#F6FAFF] hover:text-[#062357]'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4.5 w-4.5 ${active ? 'text-[#1669D9]' : 'text-[#526A92]'}`}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="mt-8 rounded-2xl border border-[#FF941A]/25 bg-[#FFF6EA] p-4">
+            <p className="text-xs font-bold text-[#062357]">Grow Your Team</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#2B436E]">
+              Add counsellors anytime so visitors can choose them on the booking form.
+            </p>
+            <button
+              type="button"
+              onClick={triggerQuickAddCounselor}
+              className="admin-btn mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#062357] px-3 py-2 text-xs font-bold text-white hover:bg-[#0B357E]"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-[#FF941A]" strokeWidth={2.2} aria-hidden="true" />
+              <span>Add Counsellor</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2.5 border-t border-[#062357]/10 pt-4">
+          <a
+            href={getPublicSiteUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between rounded-xl border border-[#062357]/12 bg-[#F6FAFF] px-3.5 py-2.5 text-xs font-semibold text-[#062357] hover:border-[#1669D9]/45"
+          >
+            <span>Open Public Site</span>
+            <ArrowUpRight className="h-4 w-4 text-[#1669D9]" strokeWidth={2} aria-hidden="true" />
+          </a>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#526A92] hover:bg-rose-50 hover:text-rose-700"
+          >
+            <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-[#062357]/10 bg-white/92 px-4 py-3.5 backdrop-blur-md sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <img
+                src="/assets/aarohan-emblem.png"
+                alt="Aarohan emblem"
+                width={32}
+                height={26}
+                className="h-7 w-auto lg:hidden"
+              />
+              <div>
+                <h1 className="font-display text-lg font-bold text-[#062357] sm:text-xl">
+                  {activeTab === 'overview'
+                    ? 'Center Overview'
+                    : activeTab === 'leads'
+                      ? 'Appointments & Leads'
+                      : 'Counsellors'}
+                </h1>
+                <p className="text-xs text-[#526A92]">Aarohan Admin, Palghar West</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => void loadAll()}
+                className="admin-btn inline-flex items-center gap-1.5 rounded-xl border border-[#062357]/14 bg-[#F6FAFF] px-3 py-2 text-xs font-semibold text-[#062357] hover:border-[#1669D9]/45"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#1669D9]' : ''}`}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={triggerQuickAddCounselor}
+                className="admin-btn inline-flex items-center gap-1.5 rounded-xl bg-[#062357] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0B357E]"
+              >
+                <UserPlus className="h-3.5 w-3.5 text-[#FF941A]" strokeWidth={2.2} aria-hidden="true" />
+                <span>Add Counsellor</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                className="rounded-xl border border-[#062357]/14 bg-[#F6FAFF] p-2 text-[#526A92] hover:text-rose-700 lg:hidden"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3 flex gap-1.5 lg:hidden">
+            {navItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold ${
+                    active
+                      ? 'bg-[#062357] text-white'
+                      : 'border border-[#062357]/10 bg-[#F6FAFF] text-[#2B436E]'
+                  }`}
+                >
+                  {item.label === 'Appointments & Leads' ? 'Bookings' : item.label}
+                </button>
+              );
+            })}
+          </div>
+        </header>
+
+        <main className="flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <KpiCards leads={leads} counselors={counselors} />
+
+          {activeTab === 'overview' ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <section className="rounded-2xl border border-[#062357]/10 bg-white p-5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-base font-bold text-[#062357]">
+                    Recent Appointment Inquiries
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('leads')}
+                    className="text-xs font-semibold text-[#1669D9] hover:underline"
+                  >
+                    View all
+                  </button>
+                </div>
+
+                {leads.length === 0 ? (
+                  <p className="mt-4 text-sm text-[#526A92]">
+                    No bookings received yet. New inquiries submitted on aarohan.pages.dev will appear here automatically.
+                  </p>
+                ) : (
+                  <div className="mt-4 space-y-2.5">
+                    {leads.slice(0, 5).map((lead) => (
+                      <div
+                        key={lead.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#062357]/8 bg-[#F6FAFF] px-3.5 py-2.5 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-[#062357]">{lead.name}</p>
+                          <p className="truncate text-[#526A92]">
+                            {lead.service_requested} — {lead.counselor_name}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full border border-[#062357]/12 bg-white px-2.5 py-0.5 font-semibold text-[#062357]">
+                          {lead.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="rounded-2xl border border-[#062357]/10 bg-white p-5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-base font-bold text-[#062357]">
+                    Active Counsellors
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('counselors')}
+                    className="text-xs font-semibold text-[#1669D9] hover:underline"
+                  >
+                    Manage team
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-2.5">
+                  {counselors.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#062357]/8 bg-[#F6FAFF] px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[#062357]">{c.name}</p>
+                        <p className="truncate text-[#526A92]">{c.role}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">
+                        {c.availability_status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          ) : activeTab === 'leads' ? (
+            <LeadsManager leads={leads} counselors={counselors} onRefresh={loadAll} />
+          ) : (
+            <CounselorsManager
+              counselors={counselors}
+              onRefresh={loadAll}
+              openModalTrigger={openAddModalCounter}
+            />
+          )}
+        </main>
+
+        <footer className="border-t border-[#062357]/10 bg-white px-4 py-4 text-xs text-[#526A92] sm:px-6 lg:px-8">
+          Aarohan Counselling &amp; Guidance Center, Palghar West
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+export default App;
