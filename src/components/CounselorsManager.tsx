@@ -437,7 +437,7 @@ export function CounselorsManager({
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="e.g. Dr. Meera Deshmukh…"
+                    placeholder="Enter counsellor name"
                     className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357]"
                   />
                 </div>
@@ -452,7 +452,7 @@ export function CounselorsManager({
                     required
                     value={form.role}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
-                    placeholder="e.g. Child & Career Counsellor…"
+                    placeholder="Enter role or title"
                     className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357]"
                   />
                 </div>
@@ -466,7 +466,7 @@ export function CounselorsManager({
                     type="text"
                     value={form.experience}
                     onChange={(e) => setForm({ ...form, experience: e.target.value })}
-                    placeholder="e.g. M.A. Psychology, Palghar West…"
+                    placeholder="Enter qualifications or experience"
                     className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357]"
                   />
                 </div>
@@ -480,7 +480,7 @@ export function CounselorsManager({
                     type="text"
                     value={form.languages}
                     onChange={(e) => setForm({ ...form, languages: e.target.value })}
-                    placeholder="English, Hindi, Marathi…"
+                    placeholder="Enter languages spoken"
                     className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357]"
                   />
                 </div>
@@ -494,7 +494,7 @@ export function CounselorsManager({
                     type="tel"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="+91 93254 31992…"
+                    placeholder="Enter phone number"
                     className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357] tabular-nums"
                   />
                 </div>
@@ -530,7 +530,7 @@ export function CounselorsManager({
                   rows={3}
                   value={form.bio}
                   onChange={(e) => setForm({ ...form, bio: e.target.value })}
-                  placeholder="Describe how this counsellor supports children, students, or parents…"
+                  placeholder="Enter short bio or description"
                   className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357]"
                 />
               </div>
