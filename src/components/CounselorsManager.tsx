@@ -459,7 +459,7 @@ export function CounselorsManager({
 
                 <div>
                   <label htmlFor="c-exp" className="block text-xs font-semibold text-[#062357]">
-                    Credentials / Location
+                    Credentials
                   </label>
                   <input
                     id="c-exp"
