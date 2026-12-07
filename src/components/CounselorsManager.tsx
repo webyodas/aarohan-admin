@@ -160,16 +160,6 @@ export function CounselorsManager({
     }
   };
 
-  const handleSetAvailability = async (c: Counselor, nextStatus: AvailabilityStatus) => {
-    setErrorMsg('');
-    try {
-      await adminApi.updateCounselor(c.id, { availability_status: nextStatus });
-      await onRefresh();
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to update availability');
-    }
-  };
-
   const handleToggleActive = async (c: Counselor) => {
     const activeCount = counselors.filter((item) => item.is_active).length;
     if (c.is_active && activeCount <= 1) {
@@ -264,58 +254,34 @@ export function CounselorsManager({
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xs font-semibold text-[#526A92]">
-                      {c.availability_status}
-                    </span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={c.availability_status === 'Available'}
-                      aria-label={`Toggle availability for ${c.name}`}
-                      onClick={() => void handleToggleAvailability(c)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 ${
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`text-xs font-semibold ${
+                      c.availability_status === 'Available' ? 'text-emerald-700' : 'text-[#526A92]'
+                    }`}
+                  >
+                    {c.availability_status === 'Available' ? 'Available' : 'Not Available'}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={c.availability_status === 'Available'}
+                    aria-label={`Toggle availability for ${c.name}`}
+                    onClick={() => void handleToggleAvailability(c)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 ${
+                      c.availability_status === 'Available'
+                        ? 'border-emerald-600 bg-emerald-600'
+                        : 'border-slate-300 bg-slate-200'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
                         c.availability_status === 'Available'
-                          ? 'border-emerald-600 bg-emerald-600'
-                          : c.availability_status === 'Busy'
-                            ? 'border-amber-500 bg-amber-500'
-                            : 'border-slate-300 bg-slate-200'
+                          ? 'translate-x-5.5'
+                          : 'translate-x-0.5'
                       }`}
-                    >
-                      <span
-                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
-                          c.availability_status === 'Available'
-                            ? 'translate-x-5.5'
-                            : 'translate-x-0.5'
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="inline-flex rounded-lg border border-[#062357]/12 bg-[#F6FAFF] p-0.5 text-[11px] font-semibold">
-                    {(['Available', 'Busy', 'On Leave'] as AvailabilityStatus[]).map((statusOpt) => {
-                      const active = c.availability_status === statusOpt;
-                      return (
-                        <button
-                          key={statusOpt}
-                          type="button"
-                          onClick={() => void handleSetAvailability(c, statusOpt)}
-                          className={`rounded-md px-2 py-0.5 transition-colors duration-150 ${
-                            active
-                              ? statusOpt === 'Available'
-                                ? 'bg-emerald-600 text-white'
-                                : statusOpt === 'Busy'
-                                  ? 'bg-amber-500 text-white'
-                                  : 'bg-[#062357] text-white'
-                              : 'text-[#526A92] hover:text-[#062357]'
-                          }`}
-                        >
-                          {statusOpt}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    />
+                  </button>
                 </div>
               </div>
 
