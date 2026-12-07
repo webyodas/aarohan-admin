@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
+  List,
   MessageCircle,
   Phone,
   Search,
@@ -29,6 +32,18 @@ const STATUS_BADGE: Record<LeadStatus, string> = {
 };
 
 export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps) {
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDate, setSelectedDate] = useState<string>(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  });
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [counselorFilter, setCounselorFilter] = useState<string>('All');
@@ -164,6 +179,49 @@ export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps
     URL.revokeObjectURL(url);
   };
 
+  const leadsByDate = useMemo(() => {
+    const map = new Map<string, Lead[]>();
+    for (const lead of filtered) {
+      const key = (lead.preferred_date || '').trim();
+      if (!key) continue;
+      const list = map.get(key) || [];
+      list.push(lead);
+      map.set(key, list);
+    }
+    return map;
+  }, [filtered]);
+
+  const flexibleLeads = useMemo(
+    () => filtered.filter((lead) => !(lead.preferred_date || '').trim()),
+    [filtered]
+  );
+
+  const calendarDays = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstDayOfWeek = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells: Array<{ dateStr: string; day: number } | null> = [];
+    for (let i = 0; i < firstDayOfWeek; i++) {
+      cells.push(null);
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const m = String(month + 1).padStart(2, '0');
+      const d = String(day).padStart(2, '0');
+      cells.push({ dateStr: `${year}-${m}-${d}`, day });
+    }
+    return cells;
+  }, [calendarMonth]);
+
+  const todayStr = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+  }, []);
+
+  const selectedDayLeads = leadsByDate.get(selectedDate) || [];
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 rounded-2xl border border-[#062357]/10 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
@@ -212,6 +270,33 @@ export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps
             ))}
           </select>
 
+          <div className="inline-flex rounded-xl border border-[#062357]/14 bg-[#F6FAFF] p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-[#062357] text-white shadow-xs'
+                  : 'text-[#526A92] hover:text-[#062357]'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <span>List</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                viewMode === 'calendar'
+                  ? 'bg-[#062357] text-white shadow-xs'
+                  : 'text-[#526A92] hover:text-[#062357]'
+              }`}
+            >
+              <Calendar className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <span>Calendar</span>
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={exportCsv}
@@ -224,7 +309,189 @@ export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {viewMode === 'calendar' ? (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
+          <section className="rounded-2xl border border-[#062357]/10 bg-white p-4 shadow-xs sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-display text-base font-bold text-[#062357] sm:text-lg">
+                {calendarMonth.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+              </h3>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarMonth(
+                      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
+                    )
+                  }
+                  aria-label="Previous month"
+                  className="rounded-lg border border-[#062357]/14 bg-[#F6FAFF] p-2 text-[#062357] hover:border-[#1669D9]/45"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                    setSelectedDate(todayStr);
+                  }}
+                  className="rounded-lg border border-[#062357]/14 bg-[#F6FAFF] px-3 py-1.5 text-xs font-semibold text-[#062357] hover:border-[#1669D9]/45"
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarMonth(
+                      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
+                    )
+                  }
+                  aria-label="Next month"
+                  className="rounded-lg border border-[#062357]/14 bg-[#F6FAFF] p-2 text-[#062357] hover:border-[#1669D9]/45"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-[#526A92]">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                <div key={d} className="py-1.5">
+                  {d}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-1 grid grid-cols-7 gap-1.5">
+              {calendarDays.map((cell, idx) => {
+                if (!cell) {
+                  return <div key={`empty-${idx}`} className="min-h-[68px] rounded-xl bg-[#F6FAFF]/40 sm:min-h-[84px]" />;
+                }
+                const dayLeads = leadsByDate.get(cell.dateStr) || [];
+                const isSelected = selectedDate === cell.dateStr;
+                const isToday = todayStr === cell.dateStr;
+                return (
+                  <button
+                    key={cell.dateStr}
+                    type="button"
+                    onClick={() => setSelectedDate(cell.dateStr)}
+                    className={`flex min-h-[68px] flex-col items-start justify-between rounded-xl border p-1.5 text-left transition-colors sm:min-h-[84px] sm:p-2 ${
+                      isSelected
+                        ? 'border-[#1669D9] bg-[#EAF3FF]/70 ring-1 ring-[#1669D9]/30'
+                        : isToday
+                          ? 'border-[#FF941A]/60 bg-[#FFF8EE]'
+                          : 'border-[#062357]/10 bg-white hover:border-[#1669D9]/35 hover:bg-[#F6FAFF]'
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-1">
+                      <span
+                        className={`text-xs font-bold ${
+                          isToday ? 'text-[#B94E00]' : 'text-[#062357]'
+                        }`}
+                      >
+                        {cell.day}
+                      </span>
+                      {dayLeads.length > 0 && (
+                        <span className="rounded-full bg-[#062357] px-1.5 py-0.2 text-[10px] font-bold text-white">
+                          {dayLeads.length}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-1 w-full space-y-1">
+                      {dayLeads.slice(0, 2).map((item) => (
+                        <div
+                          key={item.id}
+                          className="hidden truncate rounded-md bg-[#062357]/8 px-1.5 py-0.5 text-[10px] font-semibold text-[#062357] sm:block"
+                        >
+                          {item.name}
+                        </div>
+                      ))}
+                      {dayLeads.length > 2 && (
+                        <div className="hidden text-[10px] font-semibold text-[#1669D9] sm:block">
+                          +{dayLeads.length - 2} more
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <div className="rounded-2xl border border-[#062357]/10 bg-white p-4 shadow-xs sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-[#062357]">
+                  {new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </h3>
+                <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-xs font-bold text-[#1669D9]">
+                  {selectedDayLeads.length} {selectedDayLeads.length === 1 ? 'booking' : 'bookings'}
+                </span>
+              </div>
+
+              {selectedDayLeads.length === 0 ? (
+                <p className="mt-4 text-sm text-[#526A92]">
+                  No appointments scheduled for this date.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-2.5">
+                  {selectedDayLeads.map((lead) => (
+                    <button
+                      key={lead.id}
+                      type="button"
+                      onClick={() => setSelectedLead(lead)}
+                      className="w-full rounded-xl border border-[#062357]/10 bg-[#F6FAFF] p-3 text-left transition-colors hover:border-[#1669D9]/45"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-bold text-[#062357]">{lead.name}</span>
+                        <span
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${STATUS_BADGE[lead.status]}`}
+                        >
+                          {lead.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-[#2B436E]">
+                        {lead.service_requested} · {lead.counselor_name}
+                      </p>
+                      <p className="mt-1 text-[11px] font-semibold text-[#526A92]">
+                        {lead.preferred_slot || 'Flexible slot'} · {lead.session_mode}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {flexibleLeads.length > 0 && (
+              <div className="rounded-2xl border border-[#062357]/10 bg-white p-4 shadow-xs sm:p-5">
+                <h4 className="font-display text-sm font-bold text-[#062357]">
+                  Flexible / Unscheduled Date ({flexibleLeads.length})
+                </h4>
+                <div className="mt-3 space-y-2">
+                  {flexibleLeads.slice(0, 5).map((lead) => (
+                    <button
+                      key={lead.id}
+                      type="button"
+                      onClick={() => setSelectedLead(lead)}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#062357]/10 bg-[#F6FAFF] px-3 py-2 text-left text-xs hover:border-[#1669D9]/45"
+                    >
+                      <span className="truncate font-semibold text-[#062357]">{lead.name}</span>
+                      <span className="shrink-0 text-[#526A92]">{lead.counselor_name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#062357]/18 bg-white px-6 py-12 text-center">
           <Calendar className="mx-auto h-10 w-10 text-[#526A92]" strokeWidth={1.5} aria-hidden="true" />
           <h3 className="mt-3 text-lg font-bold text-[#062357]">No appointment requests yet</h3>
