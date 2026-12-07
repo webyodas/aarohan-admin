@@ -31,8 +31,8 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>(() => {
     const param = new URLSearchParams(window.location.search).get('tab');
     if (param === 'counselors') return 'counselors';
-    if (param === 'overview') return 'overview';
-    return 'leads';
+    if (param === 'leads') return 'leads';
+    return 'overview';
   });
 
   const [counselors, setCounselors] = useState<Counselor[]>([]);
