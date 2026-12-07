@@ -255,10 +255,11 @@ export function App() {
         </header>
 
         <main className="flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-          <KpiCards leads={leads} counselors={counselors} />
-
           {activeTab === 'overview' ? (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <>
+              <KpiCards leads={leads} counselors={counselors} />
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <section className="rounded-2xl border border-[#062357]/10 bg-white p-5 shadow-xs">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-base font-bold text-[#062357]">
@@ -331,6 +332,7 @@ export function App() {
                 </div>
               </section>
             </div>
+            </>
           ) : activeTab === 'leads' ? (
             <LeadsManager leads={leads} counselors={counselors} onRefresh={loadAll} />
           ) : (
