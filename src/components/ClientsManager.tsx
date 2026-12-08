@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
+  Download,
   Edit3,
   FileText,
   Mail,
   MessageCircle,
   Phone,
   Save,
+  Search,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -43,6 +45,54 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
   const [summaryDraft, setSummaryDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredClients = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return clients;
+    return clients.filter((c) =>
+      [c.name, c.email, c.phone, c.seeking_for, c.student_age_or_grade]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [clients, search]);
+
+  const exportClientsCsv = () => {
+    const headers = [
+      'Name',
+      'Email',
+      'Phone',
+      'Counselling For',
+      'Age / Grade',
+      'Total Bookings',
+      'Joined At',
+      'Last Sign-In',
+    ];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredClients.map((c) =>
+      [
+        c.name,
+        c.email,
+        c.phone,
+        c.seeking_for,
+        c.student_age_or_grade,
+        c.total_appointments,
+        c.created_at,
+        c.last_login_at,
+      ]
+        .map(esc)
+        .join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `aarohan-clients-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const clientLeads = selectedClient
     ? leads.filter(
@@ -361,14 +411,35 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-[#062357]/10 bg-white p-5 shadow-xs">
-        <h2 className="font-display text-xl font-bold text-[#062357]">Client Profiles</h2>
-        <p className="mt-1 text-sm text-[#2B436E]">
-          Click any client to view their full profile, session history, and session summaries.
-        </p>
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#062357]/10 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526A92]"
+            strokeWidth={1.9}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search clients by name, email, phone…"
+            aria-label="Search client profiles"
+            className="w-full rounded-xl border border-[#062357]/14 bg-[#F6FAFF] py-2.5 pl-10 pr-4 text-sm text-[#062357] placeholder:text-[#526A92]"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={exportClientsCsv}
+          disabled={filteredClients.length === 0}
+          className="admin-btn inline-flex items-center justify-center gap-2 rounded-xl border border-[#062357]/14 bg-[#F6FAFF] px-3.5 py-2.5 text-xs font-semibold text-[#062357] hover:border-[#1669D9]/45 disabled:opacity-45 sm:text-sm"
+        >
+          <Download className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+          <span>Export CSV</span>
+        </button>
       </div>
 
-      {clients.length === 0 ? (
+      {filteredClients.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#062357]/18 bg-white px-6 py-12 text-center">
           <UserCheck className="mx-auto h-10 w-10 text-[#526A92]" strokeWidth={1.5} aria-hidden="true" />
           <h3 className="mt-3 text-lg font-bold text-[#062357]">No signed-in clients yet</h3>
@@ -377,55 +448,99 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {clients.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setSelectedClient(c)}
-              className="rounded-2xl border border-[#062357]/10 bg-white p-5 text-left shadow-xs transition-colors hover:border-[#1669D9]/45"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
+        <>
+          <div className="hidden overflow-hidden rounded-2xl border border-[#062357]/10 bg-white shadow-xs md:block">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#062357]/10 bg-[#F6FAFF] text-xs font-semibold text-[#526A92]">
+                  <th className="px-4 py-3.5">Client</th>
+                  <th className="px-4 py-3.5">Contact</th>
+                  <th className="px-4 py-3.5">Profile</th>
+                  <th className="px-4 py-3.5">Bookings</th>
+                  <th className="px-4 py-3.5">Last Sign-In</th>
+                  <th className="px-4 py-3.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#062357]/8">
+                {filteredClients.map((c) => (
+                  <tr
+                    key={c.id}
+                    onClick={() => setSelectedClient(c)}
+                    className="cursor-pointer transition-colors hover:bg-[#F6FAFF]/80"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-3">
+                        {c.picture ? (
+                          <img
+                            src={c.picture}
+                            alt={c.name}
+                            className="h-9 w-9 rounded-full border border-[#062357]/15 object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#062357] text-xs font-bold text-white">
+                            {c.name.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <span className="font-bold text-[#062357]">{c.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[#2B436E]">
+                      <div>{c.email}</div>
+                      {c.phone && <div className="mt-0.5 text-[#526A92]">{c.phone}</div>}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[#2B436E]">
+                      {c.seeking_for || 'Visitor'}
+                      {c.student_age_or_grade ? ` · ${c.student_age_or_grade}` : ''}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-xs font-bold text-[#1669D9]">
+                        {c.total_appointments}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[#526A92]">
+                      {c.last_login_at?.slice(0, 10) || '—'}
+                    </td>
+                    <td className="px-4 py-3.5 text-right text-xs font-semibold text-[#1669D9]">
+                      View Profile →
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="space-y-2.5 md:hidden">
+            {filteredClients.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedClient(c)}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#062357]/10 bg-white p-4 text-left shadow-xs"
+              >
+                <div className="flex min-w-0 items-center gap-3">
                   {c.picture ? (
                     <img
                       src={c.picture}
                       alt={c.name}
-                      className="h-11 w-11 rounded-full border border-[#062357]/15 object-cover"
+                      className="h-10 w-10 shrink-0 rounded-full border border-[#062357]/15 object-cover"
                     />
                   ) : (
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#062357] text-sm font-bold text-white">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#062357] text-xs font-bold text-white">
                       {c.name.slice(0, 2).toUpperCase()}
                     </span>
                   )}
-                  <div>
-                    <h3 className="font-display text-base font-bold text-[#062357]">{c.name}</h3>
-                    <p className="text-xs text-[#526A92]">
-                      {c.seeking_for || 'Visitor'}
-                      {c.student_age_or_grade ? ` · ${c.student_age_or_grade}` : ''}
-                    </p>
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-[#062357]">{c.name}</p>
+                    <p className="truncate text-xs text-[#526A92]">{c.email}</p>
                   </div>
                 </div>
-                <span className="rounded-full bg-[#EAF3FF] px-2.5 py-1 text-xs font-bold text-[#1669D9]">
-                  {c.total_appointments} {c.total_appointments === 1 ? 'booking' : 'bookings'}
+                <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-xs font-bold text-[#1669D9]">
+                  {c.total_appointments}
                 </span>
-              </div>
-
-              <div className="mt-4 space-y-1.5 border-t border-[#062357]/8 pt-3 text-xs text-[#2B436E]">
-                <div className="flex items-center gap-2">
-                  <Mail className="h-3.5 w-3.5 text-[#1669D9]" aria-hidden="true" />
-                  <span>{c.email}</span>
-                </div>
-                {c.phone && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="h-3.5 w-3.5 text-[#FF8E16]" aria-hidden="true" />
-                    <span>{c.phone}</span>
-                  </div>
-                )}
-              </div>
-            </button>
-          ))}
-        </div>
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
