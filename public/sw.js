@@ -39,6 +39,9 @@ self.addEventListener('push', (event) => {
       body: payload.body,
       icon: '/assets/pwa-icon-512.png',
       badge: '/assets/favicon.png',
+      silent: false,
+      vibrate: [200, 100, 200],
+      requireInteraction: true,
       data: { url: payload.url || '/?tab=leads' },
     })
   );
