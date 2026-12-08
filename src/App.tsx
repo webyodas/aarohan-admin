@@ -14,10 +14,11 @@ import { AdminLogin } from './components/AdminLogin';
 import { CounselorsManager } from './components/CounselorsManager';
 import { KpiCards } from './components/KpiCards';
 import { LeadsManager } from './components/LeadsManager';
+import { ClientsManager, type ClientProfile } from './components/ClientsManager';
 import { adminApi, getPublicSiteUrl } from './services/api';
 import type { Counselor, Lead } from './types';
 
-type TabKey = 'leads' | 'counselors' | 'overview';
+type TabKey = 'leads' | 'counselors' | 'overview' | 'clients';
 
 const AUTH_SESSION_KEY = 'aarohan_admin_authed_v1';
 
@@ -39,6 +40,7 @@ export function App() {
 
   const [counselors, setCounselors] = useState<Counselor[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [clients, setClients] = useState<ClientProfile[]>([]);
   const [loading, setLoading] = useState(false);
   const [openAddModalCounter, setOpenAddModalCounter] = useState(0);
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -96,12 +98,14 @@ export function App() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [cList, lList] = await Promise.all([
+      const [cList, lList, uRes] = await Promise.all([
         adminApi.getCounselors(),
         adminApi.getLeads(),
+        fetch('/api/users').then((r) => (r.ok ? r.json() : { users: [] })).catch(() => ({ users: [] })),
       ]);
       setCounselors(cList);
       setLeads(lList);
+      setClients((uRes as { users?: ClientProfile[] }).users || []);
     } finally {
       setLoading(false);
     }
@@ -135,6 +139,7 @@ export function App() {
   const navItems: { id: TabKey; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'leads', label: 'Appointments & Leads', icon: CalendarClock },
+    { id: 'clients', label: 'Clients', icon: Users },
     { id: 'counselors', label: 'Counsellors', icon: Users },
   ];
 
@@ -398,6 +403,8 @@ export function App() {
             </>
           ) : activeTab === 'leads' ? (
             <LeadsManager leads={leads} counselors={counselors} onRefresh={loadAll} />
+          ) : activeTab === 'clients' ? (
+            <ClientsManager clients={clients} />
           ) : (
             <CounselorsManager
               counselors={counselors}
