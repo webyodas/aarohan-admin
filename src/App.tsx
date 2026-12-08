@@ -293,15 +293,6 @@ export function App() {
                 <UserPlus className="h-3.5 w-3.5 text-[#FF941A]" strokeWidth={2.2} aria-hidden="true" />
                 <span>Add Counsellor</span>
               </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                aria-label="Sign out"
-                className="rounded-xl border border-[#062357]/14 bg-[#F6FAFF] p-2 text-[#526A92] hover:text-rose-700 lg:hidden"
-              >
-                <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              </button>
             </div>
           </div>
 
@@ -416,8 +407,16 @@ export function App() {
           )}
         </main>
 
-        <footer className="border-t border-[#062357]/10 bg-white px-4 py-4 text-xs text-[#526A92] sm:px-6 lg:px-8">
-          Aarohan Counselling &amp; Guidance Center, Palghar West
+        <footer className="flex items-center justify-between gap-3 border-t border-[#062357]/10 bg-white px-4 py-4 text-xs text-[#526A92] sm:px-6 lg:px-8">
+          <span>Aarohan Counselling &amp; Guidance Center, Palghar West</span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-[#526A92] hover:bg-rose-50 hover:text-rose-700 lg:hidden"
+          >
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            <span>Sign Out</span>
+          </button>
         </footer>
       </div>
     </div>
