@@ -49,6 +49,7 @@ export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps
   const [counselorFilter, setCounselorFilter] = useState<string>('All');
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
+  const [summaryDraft, setSummaryDraft] = useState('');
   const [dateDraft, setDateDraft] = useState('');
   const [slotDraft, setSlotDraft] = useState('');
   const [savingDetail, setSavingDetail] = useState(false);
@@ -56,6 +57,7 @@ export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps
   useEffect(() => {
     if (selectedLead) {
       setNotesDraft(selectedLead.notes || '');
+      setSummaryDraft(selectedLead.session_summary || '');
       setDateDraft(selectedLead.preferred_date || '');
       setSlotDraft(selectedLead.preferred_slot || '');
     }
@@ -106,6 +108,7 @@ export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps
     setSavingDetail(true);
     const updated = await adminApi.updateLead(selectedLead.id, {
       notes: notesDraft,
+      session_summary: summaryDraft,
       preferred_date: dateDraft,
       preferred_slot: slotDraft,
     });
@@ -805,6 +808,20 @@ export function LeadsManager({ leads, counselors, onRefresh }: LeadsManagerProps
                   onChange={(e) => setNotesDraft(e.target.value)}
                   placeholder="Call summary, follow-up reminder, confirmed room…"
                   className="mt-1.5 w-full rounded-xl border border-[#062357]/15 bg-[#F6FAFF] px-3.5 py-2.5 text-sm text-[#062357]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="lead-summary" className="block text-xs font-semibold text-[#062357]">
+                  Session Summary (Visible to Client)
+                </label>
+                <textarea
+                  id="lead-summary"
+                  rows={3}
+                  value={summaryDraft}
+                  onChange={(e) => setSummaryDraft(e.target.value)}
+                  placeholder="Write how the session went and key takeaways for the client…"
+                  className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-emerald-50/40 px-3.5 py-2.5 text-sm text-[#062357]"
                 />
               </div>
 

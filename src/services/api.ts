@@ -99,6 +99,7 @@ export const adminApi = {
     updates: {
       status?: LeadStatus;
       notes?: string;
+      session_summary?: string;
       counselor_id?: number | null;
       counselor_name?: string;
       preferred_date?: string;
