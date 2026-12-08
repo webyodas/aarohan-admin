@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowUpRight,
+  Bell,
+  BellOff,
   CalendarClock,
   LayoutDashboard,
   LogOut,
@@ -39,6 +41,57 @@ export function App() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(false);
   const [openAddModalCounter, setOpenAddModalCounter] = useState(0);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => setPushEnabled(Boolean(sub)))
+      .catch(() => {});
+  }, []);
+
+  const togglePushNotifications = async () => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    setPushBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        await fetch('/api/push-subscribe', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: existing.endpoint }),
+        });
+        await existing.unsubscribe();
+        setPushEnabled(false);
+      } else {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return;
+        const keyRes = await fetch('/api/push-subscribe');
+        const keyData = (await keyRes.json()) as { publicKey?: string };
+        if (!keyData.publicKey) return;
+        const padding = '='.repeat((4 - (keyData.publicKey.length % 4)) % 4);
+        const base64 = (keyData.publicKey + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const raw = atob(base64);
+        const applicationServerKey = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) applicationServerKey[i] = raw.charCodeAt(i);
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey,
+        });
+        await fetch('/api/push-subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sub.toJSON()),
+        });
+        setPushEnabled(true);
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -200,6 +253,25 @@ export function App() {
             </div>
 
             <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => void togglePushNotifications()}
+                disabled={pushBusy}
+                title={pushEnabled ? 'Disable background alerts' : 'Enable background alerts'}
+                className={`admin-btn inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  pushEnabled
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : 'border-[#062357]/14 bg-[#F6FAFF] text-[#062357] hover:border-[#1669D9]/45'
+                }`}
+              >
+                {pushEnabled ? (
+                  <Bell className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <BellOff className="h-3.5 w-3.5 text-[#526A92]" strokeWidth={2} aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">{pushEnabled ? 'Alerts On' : 'Enable Alerts'}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => void loadAll()}

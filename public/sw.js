@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aarohan-admin-v1';
+const CACHE_NAME = 'aarohan-admin-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -18,5 +18,47 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(
     fetch(event.request).catch(() => caches.match(event.request))
+  );
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'New Aarohan Appointment',
+    body: 'A new counselling inquiry was just submitted.',
+    url: '/?tab=leads',
+  };
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/assets/pwa-icon-512.png',
+      badge: '/assets/favicon.png',
+      data: { url: payload.url || '/?tab=leads' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/?tab=leads';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          client.focus();
+          if ('navigate' in client) {
+            return client.navigate(targetUrl);
+          }
+          return client;
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    })
   );
 });
