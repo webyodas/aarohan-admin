@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/components/adminlogin.tsx","./src/components/counselorsmanager.tsx","./src/components/kpicards.tsx","./src/components/leadsmanager.tsx","./src/services/api.ts"],"version":"5.8.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/components/adminlogin.tsx","./src/components/clientsmanager.tsx","./src/components/counselorsmanager.tsx","./src/components/kpicards.tsx","./src/components/leadsmanager.tsx","./src/services/api.ts"],"version":"5.8.3"}

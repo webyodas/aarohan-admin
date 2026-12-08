@@ -156,7 +156,7 @@ export const onRequestPatch: PagesFunction<Env> = async ({ env, request }) => {
 
     const sets: string[] = [];
     const params: unknown[] = [];
-    const fields = ['status', 'notes', 'counselor_name', 'session_mode', 'preferred_date', 'preferred_slot'];
+    const fields = ['status', 'notes', 'session_summary', 'counselor_name', 'session_mode', 'preferred_date', 'preferred_slot'];
 
     for (const f of fields) {
       if (body[f] !== undefined) {

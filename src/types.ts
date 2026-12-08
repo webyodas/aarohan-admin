@@ -39,6 +39,7 @@ export interface Lead {
   message: string;
   status: LeadStatus;
   notes: string;
+  session_summary?: string;
   created_at: string;
   updated_at?: string;
 }
