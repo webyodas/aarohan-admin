@@ -1,5 +1,19 @@
 import { useState } from 'react';
-import { ArrowLeft, Calendar, CheckCircle2, FileText, Mail, Phone, Save, UserCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Edit3,
+  FileText,
+  Mail,
+  MessageCircle,
+  Phone,
+  Save,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { adminApi } from '../services/api';
 import type { Lead } from '../types';
 
@@ -24,9 +38,11 @@ interface ClientsManagerProps {
 
 export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProps) {
   const [selectedClient, setSelectedClient] = useState<ClientProfile | null>(null);
-  const [drafts, setDrafts] = useState<Record<number, string>>({});
-  const [savingId, setSavingId] = useState<number | null>(null);
-  const [savedId, setSavedId] = useState<number | null>(null);
+  const [selectedSession, setSelectedSession] = useState<Lead | null>(null);
+  const [editingSummary, setEditingSummary] = useState(false);
+  const [summaryDraft, setSummaryDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
 
   const clientLeads = selectedClient
     ? leads.filter(
@@ -36,155 +52,308 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
       )
     : [];
 
-  const handleSaveSummary = async (lead: Lead) => {
-    const summaryText = drafts[lead.id] ?? lead.session_summary ?? '';
-    setSavingId(lead.id);
-    setSavedId(null);
+  const openSessionDetail = (lead: Lead) => {
+    setSelectedSession(lead);
+    setSummaryDraft(lead.session_summary || '');
+    setEditingSummary(false);
+    setSavedNotice(false);
+  };
+
+  const handleSaveSummary = async () => {
+    if (!selectedSession) return;
+    setSaving(true);
+    setSavedNotice(false);
     try {
-      await adminApi.updateLead(lead.id, { session_summary: summaryText });
+      const updated = await adminApi.updateLead(selectedSession.id, {
+        session_summary: summaryDraft,
+      });
+      setSelectedSession(updated);
+      setEditingSummary(false);
+      setSavedNotice(true);
       await onRefresh();
-      setSavedId(lead.id);
-      setTimeout(() => setSavedId(null), 2500);
+      setTimeout(() => setSavedNotice(false), 2500);
     } finally {
-      setSavingId(null);
+      setSaving(false);
     }
   };
 
   if (selectedClient) {
+    const completedCount = clientLeads.filter((l) => l.status === 'Completed').length;
+    const cleanPhone = (selectedClient.phone || '').replace(/\D/g, '');
+
     return (
       <div className="space-y-5">
         <button
           type="button"
-          onClick={() => setSelectedClient(null)}
+          onClick={() => {
+            setSelectedClient(null);
+            setSelectedSession(null);
+          }}
           className="inline-flex items-center gap-2 rounded-xl border border-[#062357]/14 bg-white px-4 py-2 text-xs font-semibold text-[#062357] shadow-xs hover:border-[#1669D9]/45 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Clients</span>
         </button>
 
-        <div className="rounded-2xl border border-[#062357]/10 bg-white p-6 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
+        {/* Full Client Profile Card */}
+        <section className="rounded-2xl border border-[#062357]/10 bg-white p-6 shadow-xs">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-center gap-4">
               {selectedClient.picture ? (
                 <img
                   src={selectedClient.picture}
                   alt={selectedClient.name}
-                  className="h-14 w-14 rounded-full border border-[#062357]/15 object-cover"
+                  className="h-16 w-16 rounded-full border border-[#062357]/15 object-cover"
                 />
               ) : (
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#062357] text-base font-bold text-white">
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#062357] text-lg font-bold text-white">
                   {selectedClient.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
               <div>
-                <h2 className="font-display text-xl font-bold text-[#062357]">
+                <h2 className="font-display text-2xl font-bold text-[#062357]">
                   {selectedClient.name}
                 </h2>
-                <p className="text-xs text-[#526A92]">
+                <p className="mt-0.5 text-sm text-[#526A92]">
                   {selectedClient.seeking_for || 'Visitor'}
                   {selectedClient.student_age_or_grade
                     ? ` · ${selectedClient.student_age_or_grade}`
                     : ''}
                 </p>
+                <p className="mt-1 text-xs text-[#526A92]">
+                  Joined {selectedClient.created_at?.slice(0, 10) || '—'} · Last sign-in{' '}
+                  {selectedClient.last_login_at?.slice(0, 10) || '—'}
+                </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 text-xs text-[#2B436E]">
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F6FAFF] px-3 py-2 font-semibold">
-                <Mail className="h-3.5 w-3.5 text-[#1669D9]" aria-hidden="true" />
-                {selectedClient.email}
-              </span>
-              {selectedClient.phone && (
-                <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F6FAFF] px-3 py-2 font-semibold">
-                  <Phone className="h-3.5 w-3.5 text-[#FF8E16]" aria-hidden="true" />
-                  {selectedClient.phone}
-                </span>
-              )}
+            <div className="flex flex-wrap gap-2.5">
+              <div className="rounded-xl border border-[#062357]/10 bg-[#F6FAFF] px-4 py-2 text-center">
+                <p className="text-[11px] font-semibold text-[#526A92]">Total Sessions</p>
+                <p className="font-display text-xl font-bold text-[#062357]">{clientLeads.length}</p>
+              </div>
+              <div className="rounded-xl border border-[#062357]/10 bg-[#F6FAFF] px-4 py-2 text-center">
+                <p className="text-[11px] font-semibold text-[#526A92]">Completed</p>
+                <p className="font-display text-xl font-bold text-emerald-700">{completedCount}</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="rounded-2xl border border-[#062357]/10 bg-white p-6 shadow-xs">
-          <h3 className="font-display text-lg font-bold text-[#062357]">
-            Sessions &amp; Counsellor Summaries ({clientLeads.length})
-          </h3>
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[#062357]/8 pt-4 text-xs text-[#2B436E]">
+            <a
+              href={`mailto:${selectedClient.email}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F6FAFF] px-3 py-2 font-semibold hover:text-[#1669D9]"
+            >
+              <Mail className="h-3.5 w-3.5 text-[#1669D9]" aria-hidden="true" />
+              <span>{selectedClient.email}</span>
+            </a>
+            {selectedClient.phone && (
+              <>
+                <a
+                  href={`tel:${selectedClient.phone}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F6FAFF] px-3 py-2 font-semibold hover:text-[#1669D9]"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#FF8E16]" aria-hidden="true" />
+                  <span>{selectedClient.phone}</span>
+                </a>
+                <a
+                  href={`https://wa.me/${cleanPhone.startsWith('91') ? cleanPhone : `91${cleanPhone}`}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 font-semibold text-emerald-800 hover:bg-emerald-100"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>WhatsApp</span>
+                </a>
+              </>
+            )}
+          </div>
+        </section>
 
-          {clientLeads.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-[#062357]/15 bg-[#F6FAFF] p-8 text-center">
-              <Calendar className="mx-auto h-8 w-8 text-[#526A92]" strokeWidth={1.5} aria-hidden="true" />
-              <p className="mt-2 text-sm font-semibold text-[#062357]">No bookings for this client yet</p>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-4">
-              {clientLeads.map((lead) => {
-                const value = drafts[lead.id] ?? lead.session_summary ?? '';
-                return (
-                  <div
-                    key={lead.id}
-                    className="rounded-2xl border border-[#062357]/10 bg-[#F6FAFF] p-4 sm:p-5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-bold text-[#1669D9]">{lead.reference_code}</span>
-                        <h4 className="mt-0.5 text-sm font-bold text-[#062357]">
-                          {lead.service_requested} · {lead.counselor_name}
-                        </h4>
-                        <p className="text-xs text-[#526A92]">
-                          {lead.session_mode}
+        {/* Sessions List + Optional Session Detail */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <section className="rounded-2xl border border-[#062357]/10 bg-white p-5 shadow-xs lg:col-span-6">
+            <h3 className="font-display text-base font-bold text-[#062357]">
+              Session History ({clientLeads.length})
+            </h3>
+            <p className="mt-0.5 text-xs text-[#526A92]">
+              Click any session to view full details and its summary.
+            </p>
+
+            {clientLeads.length === 0 ? (
+              <div className="mt-4 rounded-xl border border-dashed border-[#062357]/15 bg-[#F6FAFF] p-8 text-center">
+                <Calendar className="mx-auto h-8 w-8 text-[#526A92]" strokeWidth={1.5} aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-[#062357]">No bookings yet</p>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-2.5">
+                {clientLeads.map((lead) => {
+                  const active = selectedSession?.id === lead.id;
+                  return (
+                    <button
+                      key={lead.id}
+                      type="button"
+                      onClick={() => openSessionDetail(lead)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+                        active
+                          ? 'border-[#1669D9] bg-[#EAF3FF]/70 ring-1 ring-[#1669D9]/30'
+                          : 'border-[#062357]/10 bg-[#F6FAFF] hover:border-[#1669D9]/40'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-[#1669D9]">{lead.reference_code}</span>
+                          <span className="rounded-full border border-[#062357]/12 bg-white px-2 py-0.5 text-[10px] font-bold text-[#062357]">
+                            {lead.status}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate text-sm font-bold text-[#062357]">
+                          {lead.service_requested}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-[#526A92]">
+                          {lead.counselor_name}
                           {lead.preferred_date
                             ? ` · ${lead.preferred_date.split('-').reverse().join('/')}`
-                            : ''}{' '}
-                          ({lead.preferred_slot})
+                            : ''}
                         </p>
                       </div>
-                      <span className="rounded-full border border-[#062357]/12 bg-white px-2.5 py-0.5 text-xs font-bold text-[#062357]">
-                        {lead.status}
-                      </span>
-                    </div>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#526A92]" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-                    <div className="mt-3">
-                      <label
-                        htmlFor={`summary-${lead.id}`}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-[#062357]"
+          <section className="rounded-2xl border border-[#062357]/10 bg-white p-5 shadow-xs lg:col-span-6">
+            {!selectedSession ? (
+              <div className="flex h-full min-h-[220px] flex-col items-center justify-center text-center">
+                <FileText className="h-8 w-8 text-[#526A92]" strokeWidth={1.5} aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-[#062357]">Select a session</p>
+                <p className="mt-1 text-xs text-[#526A92]">
+                  Click any session on the left to inspect its details and summary.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-3 border-b border-[#062357]/8 pb-3">
+                  <div>
+                    <span className="text-xs font-bold text-[#1669D9]">
+                      {selectedSession.reference_code}
+                    </span>
+                    <h3 className="font-display mt-0.5 text-lg font-bold text-[#062357]">
+                      {selectedSession.service_requested}
+                    </h3>
+                  </div>
+                  <span className="rounded-full border border-[#062357]/12 bg-[#F6FAFF] px-3 py-1 text-xs font-bold text-[#062357]">
+                    {selectedSession.status}
+                  </span>
+                </div>
+
+                <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+                  <div className="rounded-xl bg-[#F6FAFF] p-3">
+                    <dt className="font-semibold text-[#526A92]">Counsellor</dt>
+                    <dd className="mt-0.5 font-bold text-[#062357]">{selectedSession.counselor_name}</dd>
+                  </div>
+                  <div className="rounded-xl bg-[#F6FAFF] p-3">
+                    <dt className="font-semibold text-[#526A92]">Format</dt>
+                    <dd className="mt-0.5 font-bold text-[#062357]">{selectedSession.session_mode}</dd>
+                  </div>
+                  <div className="rounded-xl bg-[#F6FAFF] p-3">
+                    <dt className="flex items-center gap-1 font-semibold text-[#526A92]">
+                      <Calendar className="h-3 w-3" aria-hidden="true" /> Date
+                    </dt>
+                    <dd className="mt-0.5 font-bold text-[#062357]">
+                      {selectedSession.preferred_date
+                        ? selectedSession.preferred_date.split('-').reverse().join('/')
+                        : 'Flexible'}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl bg-[#F6FAFF] p-3">
+                    <dt className="flex items-center gap-1 font-semibold text-[#526A92]">
+                      <Clock className="h-3 w-3" aria-hidden="true" /> Slot
+                    </dt>
+                    <dd className="mt-0.5 font-bold text-[#062357]">{selectedSession.preferred_slot}</dd>
+                  </div>
+                </dl>
+
+                {selectedSession.message && (
+                  <div className="rounded-xl border border-[#062357]/10 bg-[#F6FAFF] p-3 text-xs">
+                    <p className="font-semibold text-[#526A92]">Client&apos;s Note</p>
+                    <p className="mt-1 text-[#062357]">{selectedSession.message}</p>
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      Session Summary (Visible to Client)
+                    </span>
+                    {!editingSummary && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingSummary(true)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#062357]/15 bg-white px-2.5 py-1 text-xs font-semibold text-[#062357] hover:border-[#1669D9]/45"
                       >
-                        <FileText className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                        <span>Session Summary (Visible to Client)</span>
-                      </label>
+                        <Edit3 className="h-3 w-3" aria-hidden="true" />
+                        <span>{selectedSession.session_summary ? 'Edit' : 'Add Summary'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {editingSummary ? (
+                    <div className="mt-3 space-y-2.5">
                       <textarea
-                        id={`summary-${lead.id}`}
-                        rows={3}
-                        value={value}
-                        onChange={(e) =>
-                          setDrafts((prev) => ({ ...prev, [lead.id]: e.target.value }))
-                        }
+                        rows={4}
+                        value={summaryDraft}
+                        onChange={(e) => setSummaryDraft(e.target.value)}
                         placeholder="Write how the session went and key takeaways for the client…"
-                        className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-[#062357]"
+                        className="w-full rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-sm text-[#062357]"
                       />
-                      <div className="mt-2 flex items-center justify-between gap-3">
-                        {savedId === lead.id ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Saved &amp; synced
-                          </span>
-                        ) : (
-                          <span />
-                        )}
+                      <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
-                          disabled={savingId === lead.id}
-                          onClick={() => void handleSaveSummary(lead)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#062357] px-4 py-2 text-xs font-bold text-white hover:bg-[#0B357E] disabled:opacity-60"
+                          onClick={() => {
+                            setEditingSummary(false);
+                            setSummaryDraft(selectedSession.session_summary || '');
+                          }}
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#062357]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#526A92]"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Cancel</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void handleSaveSummary()}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#062357] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#0B357E] disabled:opacity-60"
                         >
                           <Save className="h-3.5 w-3.5 text-[#FF941A]" aria-hidden="true" />
-                          <span>{savingId === lead.id ? 'Saving…' : 'Save Summary'}</span>
+                          <span>{saving ? 'Saving…' : 'Save Summary'}</span>
                         </button>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  ) : (
+                    <p className="mt-2 text-xs leading-relaxed text-[#2B436E]">
+                      {selectedSession.session_summary ? (
+                        selectedSession.session_summary
+                      ) : (
+                        <span className="italic text-[#526A92]">No session summary added yet.</span>
+                      )}
+                    </p>
+                  )}
+
+                  {savedNotice && (
+                    <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Saved &amp; synced
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </div>
     );
@@ -195,7 +364,7 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
       <div className="rounded-2xl border border-[#062357]/10 bg-white p-5 shadow-xs">
         <h2 className="font-display text-xl font-bold text-[#062357]">Client Profiles</h2>
         <p className="mt-1 text-sm text-[#2B436E]">
-          Click any client to view their full profile, session history, and add session summaries.
+          Click any client to view their full profile, session history, and session summaries.
         </p>
       </div>
 
