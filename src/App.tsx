@@ -404,7 +404,7 @@ export function App() {
           ) : activeTab === 'leads' ? (
             <LeadsManager leads={leads} counselors={counselors} onRefresh={loadAll} />
           ) : activeTab === 'clients' ? (
-            <ClientsManager clients={clients} />
+            <ClientsManager clients={clients} leads={leads} onRefresh={loadAll} />
           ) : (
             <CounselorsManager
               counselors={counselors}
