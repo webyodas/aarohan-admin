@@ -195,20 +195,6 @@ export function App() {
             })}
           </nav>
 
-          <div className="mt-8 rounded-2xl border border-[#FF941A]/25 bg-[#FFF6EA] p-4">
-            <p className="text-xs font-bold text-[#062357]">Grow Your Team</p>
-            <p className="mt-1 text-xs leading-relaxed text-[#2B436E]">
-              Add counsellors anytime so visitors can choose them on the booking form.
-            </p>
-            <button
-              type="button"
-              onClick={triggerQuickAddCounselor}
-              className="admin-btn mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#062357] px-3 py-2 text-xs font-bold text-white hover:bg-[#0B357E]"
-            >
-              <UserPlus className="h-3.5 w-3.5 text-[#FF941A]" strokeWidth={2.2} aria-hidden="true" />
-              <span>Add Counsellor</span>
-            </button>
-          </div>
         </div>
 
         <div className="space-y-2.5 border-t border-[#062357]/10 pt-4">
