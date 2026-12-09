@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -46,6 +46,47 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const m = window.location.pathname.match(/^\/clients\/(\d+)(?:\/sessions\/(\d+))?\/?$/i);
+      if (!m) {
+        setSelectedClient(null);
+        setSelectedSession(null);
+        return;
+      }
+      const cid = Number(m[1]);
+      const sid = m[2] ? Number(m[2]) : null;
+      const foundClient = clients.find((c) => c.id === cid) || null;
+      setSelectedClient(foundClient);
+      if (foundClient && sid) {
+        const foundLead = leads.find((l) => l.id === sid) || null;
+        setSelectedSession(foundLead);
+        if (foundLead) {
+          setSummaryDraft(foundLead.session_summary || '');
+          setEditingSummary(false);
+          setSavedNotice(false);
+        }
+      } else {
+        setSelectedSession(null);
+      }
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, [clients, leads]);
+
+  const openClientProfile = (client: ClientProfile) => {
+    setSelectedClient(client);
+    setSelectedSession(null);
+    window.history.pushState({}, '', `/clients/${client.id}`);
+  };
+
+  const closeClientProfile = () => {
+    setSelectedClient(null);
+    setSelectedSession(null);
+    window.history.pushState({}, '', '/clients');
+  };
 
   const filteredClients = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -107,6 +148,9 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
     setSummaryDraft(lead.session_summary || '');
     setEditingSummary(false);
     setSavedNotice(false);
+    if (selectedClient) {
+      window.history.pushState({}, '', `/clients/${selectedClient.id}/sessions/${lead.id}`);
+    }
   };
 
   const handleSaveSummary = async () => {
@@ -135,10 +179,7 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
       <div className="space-y-5">
         <button
           type="button"
-          onClick={() => {
-            setSelectedClient(null);
-            setSelectedSession(null);
-          }}
+          onClick={closeClientProfile}
           className="inline-flex items-center gap-2 rounded-xl border border-[#062357]/14 bg-white px-4 py-2 text-xs font-semibold text-[#062357] shadow-xs hover:border-[#1669D9]/45 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -465,7 +506,7 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
                 {filteredClients.map((c) => (
                   <tr
                     key={c.id}
-                    onClick={() => setSelectedClient(c)}
+                    onClick={() => openClientProfile(c)}
                     className="cursor-pointer transition-colors hover:bg-[#F6FAFF]/80"
                   >
                     <td className="px-4 py-3.5">
@@ -514,7 +555,7 @@ export function ClientsManager({ clients, leads, onRefresh }: ClientsManagerProp
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setSelectedClient(c)}
+                onClick={() => openClientProfile(c)}
                 className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#062357]/10 bg-white p-4 text-left shadow-xs"
               >
                 <div className="flex min-w-0 items-center gap-3">
