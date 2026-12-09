@@ -34,7 +34,7 @@ export function App() {
   const getTabFromLocation = (): TabKey => {
     const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
     if (path === '/leads' || path === '/appointments') return 'leads';
-    if (path === '/clients') return 'clients';
+    if (path === '/clients' || path.startsWith('/clients/')) return 'clients';
     if (path === '/counselors') return 'counselors';
     if (path === '/overview') return 'overview';
     const param = new URLSearchParams(window.location.search).get('tab');
