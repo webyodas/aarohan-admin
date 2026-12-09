@@ -31,12 +31,34 @@ export function App() {
     }
   });
 
-  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+  const getTabFromLocation = (): TabKey => {
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    if (path === '/leads' || path === '/appointments') return 'leads';
+    if (path === '/clients') return 'clients';
+    if (path === '/counselors') return 'counselors';
+    if (path === '/overview') return 'overview';
     const param = new URLSearchParams(window.location.search).get('tab');
     if (param === 'counselors') return 'counselors';
     if (param === 'leads') return 'leads';
+    if (param === 'clients') return 'clients';
     return 'overview';
-  });
+  };
+
+  const [activeTab, setActiveTab] = useState<TabKey>(getTabFromLocation);
+
+  const navigateTab = useCallback((tab: TabKey) => {
+    setActiveTab(tab);
+    const targetPath = `/${tab}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setActiveTab(getTabFromLocation());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const [counselors, setCounselors] = useState<Counselor[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -128,7 +150,7 @@ export function App() {
   };
 
   const triggerQuickAddCounselor = () => {
-    setActiveTab('counselors');
+    navigateTab('counselors');
     setOpenAddModalCounter((n) => n + 1);
   };
 
@@ -177,7 +199,7 @@ export function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateTab(item.id)}
                   className={`admin-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold ${
                     active
                       ? 'bg-[#EAF3FF] text-[#062357] ring-1 ring-[#1669D9]/25'
@@ -294,7 +316,7 @@ export function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateTab(item.id)}
                   className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold ${
                     active
                       ? 'bg-[#062357] text-white'
@@ -321,7 +343,7 @@ export function App() {
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('leads')}
+                    onClick={() => navigateTab('leads')}
                     className="text-xs font-semibold text-[#1669D9] hover:underline"
                   >
                     View all
@@ -361,7 +383,7 @@ export function App() {
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('counselors')}
+                    onClick={() => navigateTab('counselors')}
                     className="text-xs font-semibold text-[#1669D9] hover:underline"
                   >
                     Manage team
