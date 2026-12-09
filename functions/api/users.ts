@@ -19,7 +19,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
               u.created_at, u.last_login_at,
               COUNT(l.id) AS total_appointments
        FROM users u
-       LEFT JOIN leads l ON l.user_id = u.id OR (l.email != '' AND l.email = u.email)
+       LEFT JOIN leads l ON l.user_id = u.id
        GROUP BY u.id
        ORDER BY u.last_login_at DESC`
     ).all();
