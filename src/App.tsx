@@ -3,10 +3,12 @@ import {
   ArrowUpRight,
   Bell,
   BellOff,
+  Calendar,
   CalendarClock,
   LayoutDashboard,
   LogOut,
   RefreshCw,
+  UserCheck,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -15,10 +17,11 @@ import { CounselorsManager } from './components/CounselorsManager';
 import { KpiCards } from './components/KpiCards';
 import { LeadsManager } from './components/LeadsManager';
 import { ClientsManager, type ClientProfile } from './components/ClientsManager';
+import { ApplicationsManager, type CounselorApplication } from './components/ApplicationsManager';
 import { adminApi, getPublicSiteUrl } from './services/api';
 import type { Counselor, Lead } from './types';
 
-type TabKey = 'leads' | 'counselors' | 'overview' | 'clients';
+type TabKey = 'leads' | 'counselors' | 'overview' | 'clients' | 'applications';
 
 const AUTH_SESSION_KEY = 'aarohan_admin_authed_v1';
 
@@ -36,6 +39,7 @@ export function App() {
     if (path === '/leads' || path === '/appointments') return 'leads';
     if (path === '/clients' || path.startsWith('/clients/')) return 'clients';
     if (path === '/counselors') return 'counselors';
+    if (path === '/applications') return 'applications';
     if (path === '/overview') return 'overview';
     const param = new URLSearchParams(window.location.search).get('tab');
     if (param === 'counselors') return 'counselors';
@@ -63,6 +67,9 @@ export function App() {
   const [counselors, setCounselors] = useState<Counselor[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [clients, setClients] = useState<ClientProfile[]>([]);
+  const [applications, setApplications] = useState<CounselorApplication[]>([]);
+  const [calendarConnected, setCalendarConnected] = useState(false);
+  const [calendarEmail, setCalendarEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [openAddModalCounter, setOpenAddModalCounter] = useState(0);
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -120,14 +127,19 @@ export function App() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [cList, lList, uRes] = await Promise.all([
+      const [cList, lList, uRes, aRes, calRes] = await Promise.all([
         adminApi.getCounselors(),
         adminApi.getLeads(),
         fetch('/api/users').then((r) => (r.ok ? r.json() : { users: [] })).catch(() => ({ users: [] })),
+        fetch('/api/applications').then((r) => (r.ok ? r.json() : { applications: [] })).catch(() => ({ applications: [] })),
+        fetch('/api/calendar/status').then((r) => (r.ok ? r.json() : { connected: false })).catch(() => ({ connected: false })),
       ]);
       setCounselors(cList);
       setLeads(lList);
       setClients((uRes as { users?: ClientProfile[] }).users || []);
+      setApplications((aRes as { applications?: CounselorApplication[] }).applications || []);
+      setCalendarConnected(Boolean((calRes as { connected?: boolean }).connected));
+      setCalendarEmail((calRes as { email?: string }).email || '');
     } finally {
       setLoading(false);
     }
@@ -163,6 +175,7 @@ export function App() {
     { id: 'leads', label: 'Appointments & Leads', icon: CalendarClock },
     { id: 'clients', label: 'Clients', icon: Users },
     { id: 'counselors', label: 'Counsellors', icon: Users },
+    { id: 'applications', label: 'Applications', icon: UserCheck },
   ];
 
   return (
@@ -266,6 +279,24 @@ export function App() {
             </div>
 
             <div className="flex items-center gap-2.5">
+              {calendarConnected ? (
+                <span
+                  title={`Synced to ${calendarEmail || 'Google Calendar'}`}
+                  className="hidden items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 sm:inline-flex"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  <span>Calendar Synced</span>
+                </span>
+              ) : (
+                <a
+                  href="/api/calendar/connect"
+                  className="admin-btn inline-flex items-center gap-1.5 rounded-xl border border-[#062357]/14 bg-[#F6FAFF] px-3 py-2 text-xs font-semibold text-[#062357] hover:border-[#1669D9]/45"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-[#1669D9]" aria-hidden="true" />
+                  <span className="hidden sm:inline">Connect Calendar</span>
+                </a>
+              )}
+
               <button
                 type="button"
                 onClick={() => void togglePushNotifications()}
@@ -413,6 +444,8 @@ export function App() {
             <LeadsManager leads={leads} counselors={counselors} onRefresh={loadAll} />
           ) : activeTab === 'clients' ? (
             <ClientsManager clients={clients} leads={leads} onRefresh={loadAll} />
+          ) : activeTab === 'applications' ? (
+            <ApplicationsManager applications={applications} onRefresh={loadAll} />
           ) : (
             <CounselorsManager
               counselors={counselors}
